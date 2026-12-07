@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchConcerts, get, post } from '../api.js';
+import { fetchConcerts, get, onServerEvent, post } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import LoginForm from '../components/LoginForm.jsx';
 import Dashboard from './admin/Dashboard.jsx';
@@ -29,6 +29,15 @@ export default function Admin() {
   }, [loadConcerts]);
 
   useEffect(() => { check(); }, [check]);
+
+  // 쓰는 도중 세션이 사라지면(만료 · 서버 재시작) 로그인 화면으로 돌아간다
+  const operatorRef = useRef(operator);
+  operatorRef.current = operator;
+  useEffect(() => onServerEvent('unauthorized', (path) => {
+    if (!path.startsWith('/api/operator/') || !operatorRef.current) return;
+    setOperator(null);
+    toast('운영자 로그인이 만료되었습니다. 다시 로그인해 주세요', 'error');
+  }), [toast]);
 
   if (operator === undefined) return <div className="boot">확인 중…</div>;
   if (operator === null) {

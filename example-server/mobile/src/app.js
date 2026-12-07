@@ -1,7 +1,7 @@
 // 앱 전체가 함께 쓰는 상태: 화면 이동(스택), 로그인한 회원, 서버 설정, 알림 띠
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Vibration } from 'react-native';
-import { get, post } from './api';
+import { get, onUnauthorized, post } from './api';
 import { notifyOffer, onNotificationTap, setupNotifications } from './notify';
 
 const AppContext = createContext(null);
@@ -48,6 +48,17 @@ export function AppProvider({ children }) {
     try { await post('/api/members/logout'); } catch { /* 서버가 꺼져 있어도 앱에서는 로그아웃 */ }
     setMember(null);
   }, []);
+
+  // 로그인한 줄 알았는데 서버가 401을 주면(세션 만료 · 서버 재시작) 바로 로그아웃 상태로 바꾸고 알린다
+  const memberRef = useRef(null);
+  memberRef.current = member;
+  useEffect(() => onUnauthorized(() => {
+    if (!memberRef.current) return;
+    memberRef.current = null;
+    setMember(null);
+    setStack([]);
+    toast('로그인이 만료되었습니다. 다시 로그인해 주세요', 'bad');
+  }), [toast]);
 
   /** 로그인이 필요한 화면으로 — 로그인돼 있지 않으면 로그인 화면을 거쳐 간다 */
   const requireLogin = useCallback((name, params = {}) => {

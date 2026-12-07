@@ -1,7 +1,7 @@
 import jsQR from 'jsqr';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { get, post } from '../api.js';
+import { get, onServerEvent, post } from '../api.js';
 import LoginForm from '../components/LoginForm.jsx';
 import { when } from '../utils.js';
 
@@ -40,6 +40,10 @@ export default function Gate() {
 
   const check = useCallback(() => get('/api/staff/me').then(setStaff).catch(() => setStaff(null)), []);
   useEffect(() => { check(); }, [check]);
+  // 쓰는 도중 세션이 사라지면(만료 · 서버 재시작) 로그인 화면으로 돌아간다
+  useEffect(() => onServerEvent('unauthorized', (path) => {
+    if (path.startsWith('/api/staff/')) setStaff((s) => (s ? null : s));
+  }), []);
 
   const [camera, setCamera] = useState(false);
   const [cameraError, setCameraError] = useState('');

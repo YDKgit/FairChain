@@ -17,7 +17,7 @@ import Gate from './pages/Gate.jsx';
 import { useAuth } from './auth.jsx';
 
 export default function App() {
-  const { ready } = useAuth();
+  const { ready, offline } = useAuth();
   const { pathname, search } = useLocation();
   const bare = pathname.startsWith('/admin') || pathname.startsWith('/gate');   // 운영자 · 게이트는 따로 띄우는 창
   const focus = pathname.startsWith('/queue') || pathname.startsWith('/seats'); // 예매 중에는 메뉴를 줄인다
@@ -29,6 +29,7 @@ export default function App() {
   }
   return (
     <div className={`app ${bare ? 'app-bare' : ''} ${focus ? 'app-focus' : ''}`}>
+      {offline && <div className="offline-bar" role="status">서버에 연결할 수 없습니다 — 다시 연결되면 자동으로 이어집니다</div>}
       {!bare && <Header />}
       <main className="page">
         <Routes>

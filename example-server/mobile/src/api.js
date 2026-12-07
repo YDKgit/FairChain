@@ -37,6 +37,14 @@ export class ApiError extends Error {
   }
 }
 
+// 로그인이 필요한 요청이 401로 거절되면 알린다 — 세션이 만료됐거나 서버가 다시 켜져 세션이 사라진 것이다.
+// 앱은 로그인 상태를 기억만 하고 있으므로, 이 신호를 받아 로그아웃 상태로 바꾼다 (app.js)
+const unauthorizedListeners = new Set();
+export function onUnauthorized(fn) {
+  unauthorizedListeners.add(fn);
+  return () => unauthorizedListeners.delete(fn);
+}
+
 export async function api(method, path, body, timeoutMs = 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -59,6 +67,8 @@ export async function api(method, path, body, timeoutMs = 10000) {
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = null; }
   if (!res.ok) {
+    // 로그인 시도 자체가 거절된 401(비밀번호 틀림)은 세션 만료가 아니다
+    if (res.status === 401 && !/\/(login|logout)$/.test(path.split('?')[0])) unauthorizedListeners.forEach((fn) => fn(path));
     throw new ApiError((data && data.message) || `요청 실패 (HTTP ${res.status})`, res.status);
   }
   return data;
