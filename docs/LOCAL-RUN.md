@@ -82,6 +82,6 @@ npm run build          # 배포: static 폴더로 빌드 → 그 뒤 gradlew :ex
 |---|---|---|
 | 예제서버 (`example-server`) | 8080 | H2 `data\example` (MySQL은 `EXAMPLE_DB_URL`) |
 | FairChain (`fairchain`) | 8081 | H2 `data\fairchain` 또는 MySQL + Redis |
-| 노드 (`node`) ×3 | 9001–9003 | H2 `data\node1`–`node3` |
+| 노드 (`node`) ×3 | 9001–9003 | 노드마다 `data\raft\<노드 ID>…` (장부 · Raft 상태 · 키), 로그는 `data\logs\nodes` |
 
 예제서버는 `fairchain-api`의 인터페이스 · `RestHttpRequester`로 FairChain을 호출한다 (`X-API-KEY`). 판매 · 취소 · 입장 기록은 `record_outbox`에 먼저 저장해 두고 보내므로 FairChain이 잠시 꺼져 있어도 잃지 않는다.
